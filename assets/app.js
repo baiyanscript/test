@@ -1829,6 +1829,7 @@ function renderIdentity() {
     if (node) node.disabled = !id;
   }
   updateFab();
+  if (typeof releaseRenderIdentity === 'function') releaseRenderIdentity();
 }
 
 async function persistIdentity() {
@@ -2505,6 +2506,22 @@ $('miBandkeyFiles').addEventListener('change', async event => {
 });
 
 /* ---------- 工具箱：app-release RPK / BIN 图标与信息配置 ---------- */
+function releaseRenderIdentity() {
+  const id = S.identity;
+  const chip = $('releaseIdentityChip');
+  if (!chip) return;
+  chip.textContent = id ? '已就绪' : '未设置';
+  chip.className = `md-chip${id ? ' is-ok' : ''}`;
+  $('releaseIdentityName').textContent = id ? (id.cn || '未命名身份') : '未设置签名身份';
+  const fp = id ? fingerprint() : '';
+  $('releaseIdentityInfo').textContent = id
+    ? `${fp ? `指纹 ${fp.match(/../g).join(' ')}` : '身份已加载'} · 与编辑页同步`
+    : '与「编辑 → 签名与导出」共用同一签名身份';
+  for (const idName of ['releaseIdentityExportKey', 'releaseIdentityExportCert', 'releaseIdentityExportPub', 'releaseIdentityExportZip']) {
+    $(idName).disabled = !id;
+  }
+}
+
 function releaseSetPreview(bytes, label, sizeText = '') {
   const box = $('releaseIconPreview');
   if (ReleaseTool.iconUrl) URL.revokeObjectURL(ReleaseTool.iconUrl);
@@ -2753,7 +2770,7 @@ async function releaseProcess() {
       else if (p.stage === 'prepare') setScrimProgress(p.done, p.total, '正在准备文件');
     });
     const base = ReleaseTool.fileName.replace(/\.(rpk|bin|zip)$/i, '');
-    const ext = /\.bin$/i.test(ReleaseTool.fileName) ? '.bin' : '.rpk';
+    const ext = /\.bin$/i.test(ReleaseTool.fileName) ? '.bin' : /\.zip$/i.test(ReleaseTool.fileName) ? '.zip' : '.rpk';
     const outName = `${base}-configured${ext}`;
     ReleaseTool.lastExport = { name: outName, bytes: out };
     await saveBlob(outName, out);
@@ -3231,6 +3248,7 @@ $('toolDisguise').addEventListener('click', async () => {
   await renderToolbox();
 });
 $('toolReleaseConfig').addEventListener('click', () => {
+  releaseRenderIdentity();
   releaseLoadConfig();
   ReleaseTool.pkg = null;
   ReleaseTool.fileName = '';
@@ -3248,6 +3266,16 @@ $('toolReleaseConfig').addEventListener('click', () => {
 $('releaseLayer').querySelector('[data-back]').addEventListener('click', () => closeLayer());
 $('releasePickFile').addEventListener('click', () => $('releaseFileInput').click());
 $('releaseFileInput').addEventListener('change', e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) releaseLoadFile(file); });
+$('releaseIdentitySetup').addEventListener('click', () => {
+  closeLayer();
+  goTo(1, true);
+  expandSignature(true);
+});
+$('releaseIdentityImport').addEventListener('click', () => $('keyInput').click());
+$('releaseIdentityExportKey').addEventListener('click', () => exportIdentityPart('key'));
+$('releaseIdentityExportCert').addEventListener('click', () => exportIdentityPart('cert'));
+$('releaseIdentityExportPub').addEventListener('click', () => exportIdentityPart('pub'));
+$('releaseIdentityExportZip').addEventListener('click', () => exportIdentityPart('zip'));
 $('releaseCustomIcon').addEventListener('click', () => $('releaseIconInput').click());
 async function releaseReadImageDimensions(bytes, type = 'image/png') {
   const url = URL.createObjectURL(new Blob([bytes], { type }));
