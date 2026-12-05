@@ -1,6 +1,6 @@
 {
-  "versionCode": 2402,
-  "versionName": "2.4.2",
-  "notes": "同步 hrk666666/rpk-studio v2.4.1-3；保留進階檔案管理、任意檔案上傳、建立/刪除/重新命名檔案與資料夾、文字/HEX 編輯、圖片預覽、系統應用偽裝、歷史與儲存，以及 build.txt 與 CERT 尾端 packageInfo JSON（時間 +1 毫秒）；工具箱新增小米手环 AuthKey 提取，支持 Mi Fitness 日志双引擎解析、候选置信度排序与一键复制；日志仅在本机内存解析，不上传、不保存。",
+  "versionCode": 2401,
+  "versionName": "2.4.1",
+  "notes": "同步 hrk666666/rpk-studio v2.4.1-3；保留進階檔案管理、任意檔案上傳、建立/刪除/重新命名檔案與資料夾、文字/HEX 編輯、圖片預覽、系統應用偽裝、歷史與儲存，以及 build.txt 與 CERT 尾端 packageInfo JSON（時間 +1 毫秒）。",
   "url": "https://github.com/baiyanscript/test/releases"
 }
