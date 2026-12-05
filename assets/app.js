@@ -1,7 +1,7 @@
 import { inspect, repack, createIdentity, importPrivateKey, parseCertificate, sha256, pngSize } from './rpk.js';
 import { readZip, dataOf, crc32 } from './zip.js';
 
-const BUILD = window.__PAGE_VERSION__ || '20261117003000';
+const BUILD = window.__PAGE_VERSION__ || '20261205180000';
 const VERSION = { code: 2401, name: '2.4.1' };
 
 (function syncVersion() {
@@ -2325,6 +2325,184 @@ function resizePng(bytes, w, h) {
     img.src = url;
   });
 }
+
+
+/* ---------- 工具箱：MiBandkey-Lite AuthKey 本机日志解析 ---------- */
+const MiBandkey = {
+  candidates: new Map(),
+  models: {
+    'miwear.watch.n67cn': '小米手环9 Pro',
+    'miwear.watch.n67': '小米手环9',
+    'miwear.watch.p67': '小米手环9 Pro',
+    'miwear.watch.n66': '小米手表S3',
+    'mijia.watch.n62': '小米手表4',
+    'hqbd3.watch.l67': '小米手环7 Pro',
+    'lchz.watch.m67': '小米手环8 Pro',
+    'hmpace.watch.v7': '小米手环7'
+  },
+  merge(key, data) {
+    if (!/^[0-9a-f]{32}$/i.test(key)) return;
+    key = key.toLowerCase();
+    const old = this.candidates.get(key);
+    if (!old) {
+      this.candidates.set(key, { key, hits: 1, ...data });
+      return;
+    }
+    old.hits += 1;
+    if ((data.score || 0) > old.score) {
+      old.score = data.score || 0;
+      old.context = data.context || '';
+      old.sourceName = data.sourceName || '';
+      old.matchType = data.matchType || 'scan';
+    }
+    if (!old.mac && data.mac) old.mac = data.mac;
+    if (!old.deviceName && data.deviceName) old.deviceName = data.deviceName;
+  },
+  score(context) {
+    const s = context.toLowerCase();
+    return (s.includes('auth') ? 50 : 0) + (s.includes('key') ? 25 : 0) + (s.includes('secret') ? 25 : 0);
+  },
+  modelName(line) {
+    const m = /model='([^']+)'/.exec(line);
+    if (!m) return '';
+    return Object.keys(this.models).sort((a,b) => b.length-a.length)
+      .find(k => m[1].includes(k)) ? this.models[Object.keys(this.models).sort((a,b) => b.length-a.length).find(k => m[1].includes(k))] : '';
+  },
+  parseFile(text, sourceName) {
+    const lines = text.split(/\r?\n/);
+    let listenerSeen = false, jsonCollecting = false, jsonLines = [];
+    const parseJson = () => {
+      if (!jsonLines.length) return;
+      try {
+        const obj = JSON.parse(jsonLines.join('\n'));
+        const d = obj?.deviceInfo?.device, detail = d?.detail;
+        const token = typeof detail?.token === 'string' ? detail.token : '';
+        if (/^[0-9a-f]{32}$/i.test(token)) {
+          const mac = typeof detail.mac === 'string' ? detail.mac : '';
+          const name = typeof d.name === 'string' ? d.name : '';
+          this.merge(token, { context: jsonLines.join(' ').replace(/\s+/g,' ').slice(0,160), sourceName,
+            score: 90 + (mac ? 5 : 0) + (name ? 5 : 0), matchType: 'mainLogJson', mac, deviceName: name });
+        }
+      } catch {}
+    };
+    for (const line of lines) {
+      if (jsonCollecting) {
+        if (line.trimStart().startsWith('20') || jsonLines.length >= 1000) {
+          parseJson(); jsonCollecting = false; jsonLines = [];
+        } else {
+          jsonLines.push(line); continue;
+        }
+      }
+      if (line.includes('deviceKey:')) {
+        const re = /deviceKey:([0-9a-zA-Z:]+)/g;
+        let m;
+        while ((m = re.exec(line))) {
+          const v = m[1];
+          if (v.length === 41) {
+            const mac = v.slice(0,9), key = v.slice(9).toLowerCase();
+            this.merge(key, { context: line.replace(/\s+/g,' ').trim().slice(0,160), sourceName,
+              score: 95, matchType: 'deviceKey', mac, deviceName: '设备' + mac });
+          }
+        }
+      }
+      if (line.includes('encryptKey') && line.includes('token') && line.includes('mac') && line.includes('model')) {
+        for (const segment of line.split('Device')) {
+          const km = /encryptKey=([0-9a-fA-F]+)/.exec(segment);
+          const mm = /mac=([0-9A-Fa-f:]+)/.exec(segment);
+          if (!km || !mm || km[1].length < 32) continue;
+          const key = km[1].slice(-32), mac = mm[1], deviceName = this.modelName(segment);
+          this.merge(key, { context: segment.replace(/\s+/g,' ').trim().slice(0,160), sourceName,
+            score: 90 + (mac ? 5 : 0) + (deviceName ? 5 : 0), matchType: 'encryptKey', mac, deviceName });
+        }
+      }
+      if (line.includes('addDeviceChangeListener')) listenerSeen = true;
+      else if (listenerSeen) {
+        listenerSeen = false;
+        if (line.trimStart().startsWith('{')) { jsonCollecting = true; jsonLines = [line]; }
+      }
+      const re = /[0-9a-fA-F]{32,}/g;
+      let m;
+      while ((m = re.exec(line))) {
+        const run = m[0];
+        if (![32,64].includes(run.length) || /^([0-9a-f])\1+$/i.test(run)) continue;
+        const key = (run.length === 32 ? run : run.slice(-32)).toLowerCase();
+        const context = line.slice(Math.max(0,m.index-60), Math.min(line.length,m.index+run.length+60)).replace(/\s+/g,' ').trim();
+        this.merge(key, { context, sourceName, score: this.score(context), matchType: 'scan', mac: '', deviceName: '' });
+      }
+    }
+    if (jsonCollecting) parseJson();
+  },
+  render() {
+    const list = $('miBandkeyResults');
+    list.textContent = '';
+    const items = [...this.candidates.values()].sort((a,b) => b.score-a.score || b.hits-a.hits);
+    $('miBandkeyCount').textContent = `${items.length} 个候选`;
+    $('miBandkeyResultCard').hidden = !items.length;
+    for (const item of items) {
+      const card = el('div', 'md-card md-card--filled md-stack');
+      const row = el('div', 'md-row md-row--between');
+      const key = el('strong', 'md-body-medium', item.key);
+      const copy = el('button', 'md-btn md-btn--text', '复制');
+      copy.type = 'button';
+      copy.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(item.key); snack('AuthKey 已复制'); }
+        catch { snack('复制失败，请检查浏览器剪贴板权限'); }
+      });
+      row.append(key, copy);
+      card.appendChild(row);
+      const details = [item.deviceName, item.mac, `置信 ${item.score}`, `出现 ${item.hits} 次`].filter(Boolean).join(' · ');
+      card.appendChild(el('p', 'md-body-small md-muted', details));
+      const typeLabel = ({ encryptKey: '旧日志格式', deviceKey: '新日志格式', mainLogJson: 'main log JSON', scan: '通用扫描' })[item.matchType] || '通用扫描';
+      card.appendChild(el('p', 'md-body-small md-muted', `${item.sourceName} · ${typeLabel}`));
+      if (item.context) card.appendChild(el('p', 'md-body-small md-muted', item.context));
+      list.appendChild(card);
+    }
+  }
+};
+
+$('toolMiBandkey').addEventListener('click', () => {
+  MiBandkey.candidates.clear();
+  $('miBandkeyFiles').value = '';
+  $('miBandkeyStatus').textContent = '尚未选择日志文件。';
+  $('miBandkeyResultCard').hidden = true;
+  $('miBandkeyResults').textContent = '';
+  openLayer('miBandkey');
+});
+$('miBandkeyPick').addEventListener('click', () => $('miBandkeyFiles').click());
+$('miBandkeyLayer').querySelector('[data-back]').addEventListener('click', () => closeLayer());
+$('miBandkeyFiles').addEventListener('change', async event => {
+  const files = [...(event.target.files || [])];
+  if (!files.length) return;
+  MiBandkey.candidates.clear();
+  $('miBandkeyResultCard').hidden = true;
+  $('miBandkeyStatus').textContent = `正在解析 ${files.length} 个文件…`;
+  $('miBandkeyPick').disabled = true;
+  try {
+    let done = 0, bytes = 0;
+    for (const file of files) {
+      if (file.size > 50 * 1024 * 1024) {
+        $('miBandkeyStatus').textContent = `${file.name} 超过 50 MB，已跳过。`;
+        continue;
+      }
+      const text = await file.text();
+      bytes += file.size;
+      MiBandkey.parseFile(text, file.name);
+      done++;
+      $('miBandkeyStatus').textContent = `已解析 ${done}/${files.length} 个文件…`;
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    MiBandkey.render();
+    const count = MiBandkey.candidates.size;
+    $('miBandkeyStatus').textContent = count
+      ? `完成：已读取 ${done} 个文件（${fmtSize(bytes)}），找到 ${count} 个候选密钥。${count > 1 ? '请核对设备信息与置信度。' : ''}`
+      : `已读取 ${done} 个文件，但未找到候选密钥。请确认选择的是 com.mi.health 的 log 日志文件。`;
+  } catch (error) {
+    $('miBandkeyStatus').textContent = `解析失败：${error.message || error}`;
+  } finally {
+    $('miBandkeyPick').disabled = false;
+    event.target.value = '';
+  }
+});
 
 /* ---------- 工具箱：app-release RPK / BIN 图标与信息配置 ---------- */
 function releaseSetPreview(bytes, label, sizeText = '') {
