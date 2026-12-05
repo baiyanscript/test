@@ -7,11 +7,11 @@
 <link rel="icon" href="data:,">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
-<link rel="stylesheet" href="assets/md3.css?v=20261115130000">
+<link rel="stylesheet" href="assets/md3.css?v=20261205180000">
 </head>
 <body>
 <div id="fatal" class="md-fatal" hidden></div>
-<script>window.__PAGE_VERSION__ = '20261115130000';</script>
+<script>window.__PAGE_VERSION__ = '20261205180000';</script>
 <script>
 window.addEventListener('error', function (e) {
   var bar = document.getElementById('fatal');
@@ -269,6 +269,15 @@ window.addEventListener('error', function (e) {
               <span class="md-grow">
                 <span class="md-body-medium md-block">系统应用伪装</span>
                 <span class="md-body-small md-muted md-block">套用系统应用的图标与名称</span>
+              </span>
+              <span class="md-setting-row__chev">›</span>
+            </button>
+            <div class="md-divider"></div>
+            <button class="md-setting-row" id="toolMiBandkey" type="button">
+              <span class="md-setting-row__icon">KEY</span>
+              <span class="md-grow">
+                <span class="md-body-medium md-block">小米手环 AuthKey 提取</span>
+                <span class="md-body-small md-muted md-block">解析 Mi Fitness 本机日志，提取并复制设备密钥</span>
               </span>
               <span class="md-setting-row__chev">›</span>
             </button>
@@ -650,6 +659,39 @@ window.addEventListener('error', function (e) {
   </div>
 </section>
 
+<!-- 工具箱：MiBandkey AuthKey 提取 -->
+<section class="md-layer" id="miBandkeyLayer" data-layer="miBandkey" aria-hidden="true">
+  <header class="md-layer__bar">
+    <button class="md-btn md-btn--text md-advanced-back" type="button" data-back aria-label="上一層">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l8 8 8 8 1.4-1.4L7.8 13H20z"/></svg>
+      <span>上一層</span>
+    </button>
+    <div class="md-layer__titles">
+      <h2 class="md-layer__title">小米手环 AuthKey 提取</h2>
+      <p class="md-body-small md-muted">MiBandkey-Lite · 本机解析</p>
+    </div>
+  </header>
+  <div class="md-layer__body"><div class="md-layer__inner">
+    <div class="md-card md-card--outlined md-stack">
+      <div class="md-card__head"><span class="md-title-medium">选择 Mi Fitness 日志</span></div>
+      <p class="md-body-small md-muted">选择 com.mi.health/files/log 目录中的日志文件。建议优先选择最新的 XiaomiFit.main.log 及其 .bak 备份，可多选。</p>
+      <input id="miBandkeyFiles" type="file" accept=".log,.txt,.bak, text/plain" multiple hidden>
+      <button class="md-btn md-btn--outlined md-btn--block" id="miBandkeyPick" type="button">选择日志文件并解析</button>
+      <p class="md-body-small md-muted" id="miBandkeyStatus" aria-live="polite">尚未选择日志文件。</p>
+    </div>
+    <div class="md-card md-card--outlined md-stack" id="miBandkeyResultCard" hidden>
+      <div class="md-card__head"><span class="md-title-medium">解析结果</span><span class="md-chip" id="miBandkeyCount">0 个候选</span></div>
+      <div id="miBandkeyResults" class="md-stack"></div>
+    </div>
+    <div class="md-card md-card--filled md-stack">
+      <span class="md-title-medium">使用说明与隐私</span>
+      <p class="md-body-small md-muted">前提：Mi Fitness 已连接过自己的手环或手表。通常可在手机文件管理器中进入：内部存储 → Android → data → com.mi.health → files → log。</p>
+      <p class="md-body-small md-muted">解析支持 encryptKey 旧格式、deviceKey 新格式、main log JSON，以及 32/64 位十六进制通用扫描。文件只在当前页面内存中读取，不会上传、写入历史或保存密钥。</p>
+      <p class="md-body-small md-muted">AuthKey 属于敏感凭据，请仅用于自己合法拥有的设备，不要分享完整日志或密钥。</p>
+    </div>
+  </div></div>
+</section>
+
 <!-- 工具箱：app-release 完整功能整合 -->
 <section class="md-layer" id="releaseLayer" data-layer="release" aria-hidden="true">
   <header class="md-layer__bar">
@@ -829,6 +871,6 @@ window.addEventListener('error', function (e) {
 
 <div class="md-snackbar" id="snackbar" role="status" aria-live="polite"></div>
 
-<script type="module" src="assets/app.js?v=20261118001000"></script>
+<script type="module" src="assets/app.js?v=20261205180000"></script>
 </body>
 </html>
