@@ -1,0 +1,14 @@
+MiBandkey-Lite integration notice
+
+The Xiaomi Mi Fitness AuthKey log parsing logic in RPK Studio's toolbox is adapted
+from QFBMY/MiBandkey-Lite (LGPL-3.0). The original project README and license texts
+are retained in this directory. The surrounding RPK Studio UI and integration code
+are maintained separately by Baiyanscript.
+
+This integration adapts the original dual-engine parsing rules to the browser:
+- precise parsing for encryptKey, deviceKey and main-log JSON
+- generic 32/64-character hexadecimal scanning with context scoring
+- candidate de-duplication, confidence sorting and clipboard copy
+
+All selected files are parsed locally in the current page; no network request is made
+for the log contents, and keys are not persisted by this feature.
