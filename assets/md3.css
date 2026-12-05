@@ -2060,8 +2060,8 @@ body.nav-floating .md-nav-bar.is-hidden { transform: translateY(calc(100% + 16px
 
 
 /* 進階編輯返回按鍵：使用與檔案管理器「上一層」一致的文字按鍵 */
-.md-advanced-back { flex: 0 0 auto; gap: 6px; white-space: nowrap; padding-inline: 8px; }
-.md-advanced-back svg { flex: 0 0 auto; }
+.md-advanced-back { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 40px; white-space: nowrap; padding: 0 10px; line-height: 1; }
+.md-advanced-back svg { display: block; width: 18px; height: 18px; flex: 0 0 18px; }
 
 
 /* 進階編輯：檔案新增與刪除操作 */
