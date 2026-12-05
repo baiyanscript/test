@@ -714,9 +714,25 @@ window.addEventListener('error', function (e) {
     </div>
     <div class="md-card md-card--outlined md-stack">
       <div class="md-card__head"><span class="md-title-medium">选择文件</span></div>
-      <input id="releaseFileInput" type="file" accept=".rpk,.bin" hidden>
-      <button class="md-btn md-btn--outlined md-btn--block" id="releasePickFile" type="button">选择 RPK / BIN 文件</button>
+      <input id="releaseFileInput" type="file" accept=".rpk,.bin,.zip,application/zip,application/octet-stream" hidden>
+      <button class="md-btn md-btn--outlined md-btn--block" id="releasePickFile" type="button">选择 RPK / BIN / ZIP 文件</button>
       <div class="md-body-small md-muted" id="releaseFileInfo">尚未选择文件</div>
+    </div>
+    <div class="md-card md-card--outlined md-stack" id="releaseIdentityPanel">
+      <div class="md-card__head"><span class="md-title-medium">签名与导出</span><span class="md-chip" id="releaseIdentityChip">未设置</span></div>
+      <div class="md-body-medium" id="releaseIdentityName">未设置签名身份</div>
+      <div class="md-body-small md-muted" id="releaseIdentityInfo">与「编辑 → 签名与导出」共用同一签名身份</div>
+      <div class="md-row md-row--wrap">
+        <button class="md-btn md-btn--filled md-grow" id="releaseIdentitySetup" type="button">生成 / 管理身份</button>
+        <button class="md-btn md-btn--outlined md-grow" id="releaseIdentityImport" type="button">导入身份</button>
+      </div>
+      <div class="md-row md-row--wrap">
+        <button class="md-btn md-btn--text" id="releaseIdentityExportKey" type="button" disabled>导出私钥</button>
+        <button class="md-btn md-btn--text" id="releaseIdentityExportCert" type="button" disabled>导出证书</button>
+        <button class="md-btn md-btn--text" id="releaseIdentityExportPub" type="button" disabled>导出公钥</button>
+        <button class="md-btn md-btn--text" id="releaseIdentityExportZip" type="button" disabled>身份包</button>
+      </div>
+      <p class="md-body-small md-muted">此处与编辑页实时共用身份。无论在哪一页生成、导入或导出，另一页都会同步。</p>
     </div>
     <div class="md-card md-card--outlined md-stack" id="releaseConfigPanel" hidden>
       <div class="md-card__head"><span class="md-title-medium">应用信息</span></div>
@@ -737,7 +753,7 @@ window.addEventListener('error', function (e) {
       <div class="md-row md-row--wrap"><button class="md-btn md-btn--outlined md-grow" id="releaseSaveConfig" type="button">保存配置</button><button class="md-btn md-btn--outlined md-grow" id="releaseReset" type="button">重置配置</button></div>
       <button class="md-btn md-btn--text md-btn--block" id="releaseShare" type="button" disabled>分享最近处理结果</button>
     </div>
-    <div class="md-notice">本机处理文件，不会上传到服务器。输出签名使用 RPK Studio 当前身份；请先在「编辑 → 签名与导出」建立或导入签名身份。</div>
+    <div class="md-notice">本机处理文件，不会上传到服务器。输出签名使用 RPK Studio 当前身份；请先在本页或「编辑 → 签名与导出」建立或导入签名身份。</div>
   </div></div>
   <div class="md-release-dialog-backdrop" id="releaseSizeDialog" hidden><div class="md-card md-stack md-release-dialog" role="dialog" aria-modal="true" aria-labelledby="releaseSizeTitle"><h3 class="md-title-medium" id="releaseSizeTitle">图标尺寸不一致</h3><p class="md-body-small" id="releaseSizeMessage">要将图标匹配原图标尺寸吗？</p><button class="md-btn md-btn--filled md-btn--block" id="releaseSizeMatch" type="button">匹配原图尺寸</button><button class="md-btn md-btn--outlined md-btn--block" id="releaseSizeIgnore" type="button">忽略，保留图片尺寸</button><button class="md-btn md-btn--text md-btn--block" id="releaseSizeCancel" type="button">取消</button></div></div>
 </section>
