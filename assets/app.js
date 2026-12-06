@@ -2769,9 +2769,10 @@ async function releaseProcess() {
       if (p.stage === 'digest') setScrimProgress(p.done, p.total, '正在计算文件摘要');
       else if (p.stage === 'prepare') setScrimProgress(p.done, p.total, '正在准备文件');
     });
+    // 此工具處理的是 Vela RPK 應用；即使來源以 .BIN 或 .ZIP 匯入，
+    // 重新封裝並簽名後的應用檔一律使用 .rpk 副檔名。
     const base = ReleaseTool.fileName.replace(/\.(rpk|bin|zip)$/i, '');
-    const ext = /\.bin$/i.test(ReleaseTool.fileName) ? '.bin' : /\.zip$/i.test(ReleaseTool.fileName) ? '.zip' : '.rpk';
-    const outName = `${base}-configured${ext}`;
+    const outName = `${base}-configured.rpk`;
     ReleaseTool.lastExport = { name: outName, bytes: out };
     await saveBlob(outName, out);
     $('releaseShare').disabled = false;
